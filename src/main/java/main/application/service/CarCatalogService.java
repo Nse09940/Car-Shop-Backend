@@ -67,9 +67,9 @@ public class CarCatalogService {
                 && (f.fuelType() == null || f.fuelType() == specs.fuelType())
                 && (f.transmissionType() == null || f.transmissionType() == specs.transmissionType())
                 && (f.driveType() == null || f.driveType() == specs.driveType())
-                && (f.horsepowerMin() == null || specs.horsepower() >= f.horsepowerMin())
-                && (f.horsepowerMax() == null || specs.horsepower() <= f.horsepowerMax())
-                && (f.engineVolumeMin() == null || specs.engineVolume() >= f.engineVolumeMin())
-                && (f.engineVolumeMax() == null || specs.engineVolume() <= f.engineVolumeMax());
+                && (f.horsepowerMin() == null || specs.engine().horsepower() >= f.horsepowerMin())
+                && (f.horsepowerMax() == null || specs.engine().horsepower() <= f.horsepowerMax())
+                && (f.engineVolumeMin() == null || specs.engine().engineVolume() >= f.engineVolumeMin())
+                && (f.engineVolumeMax() == null || specs.engine().engineVolume() <= f.engineVolumeMax());
     }
 }

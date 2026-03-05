@@ -2,8 +2,9 @@ package main;
 
 import main.domain.car.*;
 import main.domain.configuration.CarConfiguration;
-import main.domain.configuration.ComponentOption;
 import main.domain.configuration.ConfigType;
+import main.domain.configuration.OptionSpec;
+import main.domain.configuration.WheelOption;
 import main.domain.order.CustomCarOrder;
 import main.domain.order.CustomOrderStatus;
 import main.domain.order.StockCarOrder;
@@ -23,66 +24,67 @@ import static org.junit.jupiter.api.Assertions.*;
 class DomainTest {
 
     static final CarProperty PROPS = new CarProperty(
-            CarType.SEDAN, FuelType.PETROL, 150, 2000,
+            CarType.SEDAN, FuelType.PETROL, new Engine(150, 2000),
             TransmissionType.AUTOMATIC, DriveType.FRONT);
 
     @Test
     void carAndRelatedEntities() {
-        
+        // Arrange
         Money a = new Money(300);
-        assertEquals(400, a.add(new Money(100)).rubles());
-        assertEquals(200, a.subtract(new Money(100)).rubles());
-        assertEquals("Money[rubles=300]", a.toString());
-
-        
         Car car = new Car(UUID.randomUUID(), "VIN-1", UUID.randomUUID(), "Red", new Money(1000000), true, false);
-        assertFalse(car.withAvailable(false).available());
-        assertTrue(car.withAvailableForTestDrive(true).availableForTestDrive());
-
-        
-        assertThrows(DomainValidationException.class,
-                () -> new CarProperty(CarType.SEDAN, FuelType.PETROL, 0, 2000,
-                        TransmissionType.AUTOMATIC, DriveType.FRONT));
-
-        
         CarModel m = new CarModel(UUID.randomUUID(), "BMW", "320i",
                 new Money(3000000), PROPS, Set.of(ConfigType.WHEELS));
-        assertEquals("BMW", m.brand());
-
-        
         CarPart part = new CarPart(UUID.randomUUID(), "Brake", "BP-1", new Money(5000), Set.of("320i"));
-        assertEquals("Brake", part.name());
+        OptionSpec wheelSpec = new OptionSpec(UUID.randomUUID(), "M-Sport", new Money(95000), Set.of("320i"), false);
+        WheelOption wheelOption = new WheelOption(wheelSpec, 19);
 
-        
-        ComponentOption opt = new ComponentOption(UUID.randomUUID(), ConfigType.WHEELS,
-                "M-Sport", new Money(95000), Set.of("320i"), false);
-        assertTrue(opt.isCompatibleWith("320i"));
-        assertFalse(opt.isCompatibleWith("X5"));
+        // Act
+        Money sum = a.add(new Money(100));
+        Money diff = a.subtract(new Money(100));
+        Car unavailable = car.withAvailable(false);
+        Car availableForTd = car.withAvailableForTestDrive(true);
+        boolean compatible = wheelOption.spec().isCompatibleWith("320i");
+        boolean incompatible = wheelOption.spec().isCompatibleWith("X5");
+
+        // Assert
+        assertEquals(400, sum.rubles());
+        assertEquals(200, diff.rubles());
+        assertEquals("Money[rubles=300]", a.toString());
+        assertEquals("BMW", m.brand());
+        assertEquals("Brake", part.name());
+        assertFalse(unavailable.available());
+        assertTrue(availableForTd.availableForTestDrive());
+        assertTrue(compatible);
+        assertFalse(incompatible);
+        assertThrows(DomainValidationException.class,
+                () -> new Engine(0, 2000));
     }
 
     @Test
     void configurationAndOrders() {
-        
-        ComponentOption w = new ComponentOption(UUID.randomUUID(), ConfigType.WHEELS,
-                "W", new Money(95000), Set.of("320i"), true);
-        Map<ConfigType, ComponentOption> map = new EnumMap<>(ConfigType.class);
-        map.put(ConfigType.WHEELS, w);
-        CarConfiguration cfg = new CarConfiguration(map);
-        assertEquals(95000, cfg.totalSurcharge().rubles());
-        assertDoesNotThrow(() -> cfg.validateRequiredNodes(Set.of(ConfigType.WHEELS)));
-        assertThrows(DomainValidationException.class,
-                () -> cfg.validateRequiredNodes(Set.of(ConfigType.WHEELS, ConfigType.STEERING)));
+        // Arrange
+        WheelOption wheel = new WheelOption(
+                new OptionSpec(UUID.randomUUID(), "W", new Money(95000), Set.of("320i"), true),
+                17);
+        Map<ConfigType, WheelOption> map = new EnumMap<>(ConfigType.class);
+        map.put(ConfigType.WHEELS, wheel);
+        CarConfiguration cfg = new CarConfiguration(map.get(ConfigType.WHEELS), null, null, null);
 
-        
+        // Act
+        Money surcharge = cfg.totalSurcharge();
         StockCarOrder stock = new StockCarOrder(UUID.randomUUID(), UUID.randomUUID(),
                 UUID.randomUUID(), LocalDateTime.now(), UUID.randomUUID(), StockOrderStatus.CREATED);
         stock.setStatus(StockOrderStatus.MANAGER_APPROVED);
-        assertEquals(StockOrderStatus.MANAGER_APPROVED, stock.status());
-
-        
         CustomCarOrder custom = new CustomCarOrder(UUID.randomUUID(), UUID.randomUUID(),
                 UUID.randomUUID(), LocalDateTime.now(), UUID.randomUUID(),
-                new CarConfiguration(Map.of()), new Money(3000000), CustomOrderStatus.CREATED);
+                new CarConfiguration(null, null, null, null), new Money(3000000), CustomOrderStatus.CREATED);
+
+        // Assert
+        assertEquals(95000, surcharge.rubles());
+        assertDoesNotThrow(() -> cfg.validateRequiredNodes(Set.of(ConfigType.WHEELS)));
+        assertThrows(DomainValidationException.class,
+                () -> cfg.validateRequiredNodes(Set.of(ConfigType.WHEELS, ConfigType.STEERING)));
+        assertEquals(StockOrderStatus.MANAGER_APPROVED, stock.status());
         assertEquals(3000000, custom.totalPrice().rubles());
     }
 }

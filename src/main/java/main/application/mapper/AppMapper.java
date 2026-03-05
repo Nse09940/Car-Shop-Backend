@@ -11,6 +11,7 @@ import main.application.service.ConfiguratorService;
 import main.domain.car.Car;
 import main.domain.car.CarModel;
 import main.domain.car.CarPart;
+import main.domain.configuration.CarConfiguration;
 import main.domain.configuration.ConfigType;
 import main.domain.order.CustomCarOrder;
 import main.domain.order.StockCarOrder;
@@ -78,8 +79,19 @@ public final class AppMapper {
 
     public static ConfigurationPriceDto toDto(ConfiguratorService.BuiltConfiguration built, UUID modelId) {
         Map<ConfigType, String> selected = new EnumMap<>(ConfigType.class);
-        built.configuration().selectedOptions()
-                .forEach((node, option) -> selected.put(node, option.name()));
+        CarConfiguration config = built.configuration();
+        if (config.wheelOption() != null) {
+            selected.put(ConfigType.WHEELS, config.wheelOption().spec().name());
+        }
+        if (config.transmissionOption() != null) {
+            selected.put(ConfigType.TRANSMISSION, config.transmissionOption().spec().name());
+        }
+        if (config.steeringOption() != null) {
+            selected.put(ConfigType.STEERING, config.steeringOption().spec().name());
+        }
+        if (config.interiorOption() != null) {
+            selected.put(ConfigType.INTERIOR, config.interiorOption().spec().name());
+        }
         CarConfigurationDto configDto = new CarConfigurationDto(modelId, selected);
         return new ConfigurationPriceDto(configDto, built.totalPrice());
     }

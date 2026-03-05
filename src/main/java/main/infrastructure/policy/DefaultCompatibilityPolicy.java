@@ -1,12 +1,12 @@
 package main.infrastructure.policy;
 
 import main.application.port.policy.CompatibilityPolicy;
-import main.domain.configuration.ComponentOption;
+import main.domain.configuration.OptionSpec;
 
 public class DefaultCompatibilityPolicy implements CompatibilityPolicy {
     @Override
-    public boolean isCompatible(String modelCode, ComponentOption option) {
-        return option != null && option.compatibleModelCodes().contains(modelCode);
+    public boolean isCompatible(String modelCode, OptionSpec spec) {
+        return spec != null && spec.compatibleModelCodes().contains(modelCode);
     }
 }
 

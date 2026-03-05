@@ -8,16 +8,22 @@ import main.application.dto.TestDriveDto;
 import main.application.mapper.AppMapper;
 import main.application.port.repository.CarRepository;
 import main.application.port.repository.CarModelRepository;
-import main.application.port.repository.ComponentOptionRepository;
 import main.application.port.repository.CustomOrderRepository;
+import main.application.port.repository.InteriorOptionRepository;
 import main.application.port.repository.PartRepository;
+import main.application.port.repository.SteeringOptionRepository;
 import main.application.port.repository.StockOrderRepository;
 import main.application.port.repository.TestDriveRepository;
+import main.application.port.repository.TransmissionOptionRepository;
 import main.application.port.repository.UserRepository;
+import main.application.port.repository.WheelOptionRepository;
 import main.domain.car.Car;
 import main.domain.car.CarModel;
 import main.domain.car.CarPart;
-import main.domain.configuration.ComponentOption;
+import main.domain.configuration.InteriorOption;
+import main.domain.configuration.SteeringOption;
+import main.domain.configuration.TransmissionOption;
+import main.domain.configuration.WheelOption;
 import main.domain.exception.EntityNotFoundException;
 import main.domain.user.User;
 
@@ -30,7 +36,10 @@ public class SystemAdminService {
     private final CarRepository carRepository;
     private final PartRepository partRepository;
     private final UserRepository userRepository;
-    private final ComponentOptionRepository componentOptionRepository;
+    private final WheelOptionRepository wheelOptionRepository;
+    private final TransmissionOptionRepository transmissionOptionRepository;
+    private final SteeringOptionRepository steeringOptionRepository;
+    private final InteriorOptionRepository interiorOptionRepository;
     private final StockOrderRepository stockOrderRepository;
     private final CustomOrderRepository customOrderRepository;
     private final TestDriveRepository testDriveRepository;
@@ -40,7 +49,10 @@ public class SystemAdminService {
             CarRepository carRepository,
             PartRepository partRepository,
             UserRepository userRepository,
-            ComponentOptionRepository componentOptionRepository,
+            WheelOptionRepository wheelOptionRepository,
+            TransmissionOptionRepository transmissionOptionRepository,
+            SteeringOptionRepository steeringOptionRepository,
+            InteriorOptionRepository interiorOptionRepository,
             StockOrderRepository stockOrderRepository,
             CustomOrderRepository customOrderRepository,
             TestDriveRepository testDriveRepository) {
@@ -48,7 +60,10 @@ public class SystemAdminService {
         this.carRepository = Objects.requireNonNull(carRepository, "carRepository is required");
         this.partRepository = Objects.requireNonNull(partRepository, "partRepository is required");
         this.userRepository = Objects.requireNonNull(userRepository, "userRepository is required");
-        this.componentOptionRepository = Objects.requireNonNull(componentOptionRepository, "componentOptionRepository is required");
+        this.wheelOptionRepository = Objects.requireNonNull(wheelOptionRepository, "wheelOptionRepository is required");
+        this.transmissionOptionRepository = Objects.requireNonNull(transmissionOptionRepository, "transmissionOptionRepository is required");
+        this.steeringOptionRepository = Objects.requireNonNull(steeringOptionRepository, "steeringOptionRepository is required");
+        this.interiorOptionRepository = Objects.requireNonNull(interiorOptionRepository, "interiorOptionRepository is required");
         this.stockOrderRepository = Objects.requireNonNull(stockOrderRepository, "stockOrderRepository is required");
         this.customOrderRepository = Objects.requireNonNull(customOrderRepository, "customOrderRepository is required");
         this.testDriveRepository = Objects.requireNonNull(testDriveRepository, "testDriveRepository is required");
@@ -113,16 +128,52 @@ public class SystemAdminService {
     }
 
     
-    public void saveComponentOption(ComponentOption option) {
-        componentOptionRepository.save(option);
+    public void saveWheelOption(WheelOption option) {
+        wheelOptionRepository.save(option);
     }
 
-    public List<ComponentOption> listComponentOptions() {
-        return componentOptionRepository.findAll();
+    public List<WheelOption> listWheelOptions() {
+        return wheelOptionRepository.findAll();
     }
 
-    public void deleteComponentOption(UUID id) {
-        componentOptionRepository.deleteById(id);
+    public void deleteWheelOption(UUID id) {
+        wheelOptionRepository.deleteById(id);
+    }
+
+    public void saveTransmissionOption(TransmissionOption option) {
+        transmissionOptionRepository.save(option);
+    }
+
+    public List<TransmissionOption> listTransmissionOptions() {
+        return transmissionOptionRepository.findAll();
+    }
+
+    public void deleteTransmissionOption(UUID id) {
+        transmissionOptionRepository.deleteById(id);
+    }
+
+    public void saveSteeringOption(SteeringOption option) {
+        steeringOptionRepository.save(option);
+    }
+
+    public List<SteeringOption> listSteeringOptions() {
+        return steeringOptionRepository.findAll();
+    }
+
+    public void deleteSteeringOption(UUID id) {
+        steeringOptionRepository.deleteById(id);
+    }
+
+    public void saveInteriorOption(InteriorOption option) {
+        interiorOptionRepository.save(option);
+    }
+
+    public List<InteriorOption> listInteriorOptions() {
+        return interiorOptionRepository.findAll();
+    }
+
+    public void deleteInteriorOption(UUID id) {
+        interiorOptionRepository.deleteById(id);
     }
 
 

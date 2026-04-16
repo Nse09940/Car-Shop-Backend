@@ -7,29 +7,38 @@ import main.infrastructure.persistence.entity.CarJpaEntity;
 import main.infrastructure.persistence.repository.CarJpaRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.client.TestRestTemplate;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.web.servlet.MockMvc;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
+import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest(classes = Application.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(classes = Application.class)
+@AutoConfigureMockMvc
 @Testcontainers
 class PostgresIT {
 
     private static final UUID SEED_MODEL_ID = UUID.fromString("10000000-0000-0000-0000-000000000001");
+    private static final String CLIENT_USER_ID = "20000000-0000-0000-0000-000000000001";
+    private static final String ADMIN_USER_ID = "20000000-0000-0000-0000-000000000003";
 
     @Container
     static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16-alpine")
@@ -45,6 +54,7 @@ class PostgresIT {
         registry.add("spring.datasource.driver-class-name", postgres::getDriverClassName);
         registry.add("spring.jpa.hibernate.ddl-auto", () -> "validate");
         registry.add("spring.liquibase.change-log", () -> "classpath:db/changelog/db.changelog-master.yaml");
+        registry.add("spring.security.oauth2.resourceserver.jwt.issuer-uri", () -> "http://localhost/test-issuer");
     }
 
     @Autowired
@@ -54,10 +64,13 @@ class PostgresIT {
     private CarJpaRepository carJpaRepository;
 
     @Autowired
-    private TestRestTemplate restTemplate;
+    private MockMvc mockMvc;
 
     @Autowired
     private ObjectMapper objectMapper;
+
+    @MockBean
+    private JwtDecoder jwtDecoder;
 
     @Test
     void migrations_areApplied() {
@@ -89,16 +102,39 @@ class PostgresIT {
     }
 
     @Test
-    void restApi_returnsFilteredCars() throws Exception {
-        ResponseEntity<String> response = restTemplate.getForEntity("/api/cars?brand=BMW", String.class);
-        assertEquals(HttpStatus.OK, response.getStatusCode());
-        assertNotNull(response.getBody());
+    void restApi_requiresAuthentication() throws Exception {
+        mockMvc.perform(get("/api/cars?brand=BMW"))
+                .andExpect(status().isUnauthorized());
+    }
 
-        JsonNode json = objectMapper.readTree(response.getBody());
+    @Test
+    void restApi_returnsFilteredCars_forAuthenticatedUser() throws Exception {
+        String body = mockMvc.perform(get("/api/cars?brand=BMW")
+                        .with(jwt().jwt(jwt -> jwt.claim("app_user_id", CLIENT_USER_ID))
+                                .authorities(new SimpleGrantedAuthority("ROLE_USER"))))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        JsonNode json = objectMapper.readTree(body);
         assertTrue(json.isArray());
         assertTrue(json.size() > 0);
         for (JsonNode item : json) {
             assertEquals("BMW", item.get("brand").asText());
         }
+    }
+
+    @Test
+    void adminEndpoint_rejectsNonAdminAndAllowsAdmin() throws Exception {
+        mockMvc.perform(get("/api/admin/car-models")
+                        .with(jwt().jwt(jwt -> jwt.claim("app_user_id", CLIENT_USER_ID))
+                                .authorities(new SimpleGrantedAuthority("ROLE_USER"))))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(get("/api/admin/car-models")
+                        .with(jwt().jwt(jwt -> jwt.claim("app_user_id", ADMIN_USER_ID))
+                                .authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
+                .andExpect(status().isOk());
     }
 }

@@ -5,4 +5,6 @@ databaseChangeLog:
       file: db/changelog/002-indexes-constraints.yaml
   - include:
       file: db/changelog/003-seed-data.yaml
+  - include:
+      file: db/changelog/004-add-warehouse-admin-seed.yaml
 

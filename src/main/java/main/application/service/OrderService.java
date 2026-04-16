@@ -10,6 +10,7 @@ import main.application.port.repository.CustomOrderRepository;
 import main.application.port.repository.PartRepository;
 import main.application.port.repository.StockOrderRepository;
 import main.application.port.repository.UserRepository;
+import main.application.port.security.CurrentUserProvider;
 import main.domain.exception.DomainValidationException;
 import main.domain.exception.EntityNotFoundException;
 import main.domain.car.Car;
@@ -22,6 +23,8 @@ import main.domain.order.StockOrderStatus;
 import main.domain.configuration.ConfigType;
 import main.domain.user.Role;
 import main.domain.user.User;
+import main.infrastructure.security.SecurityRoles;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -40,6 +43,7 @@ public class OrderService {
     private final ManagerAssignmentPolicy managerAssignmentPolicy;
     private final OrderTransitionPolicy orderTransitionPolicy;
     private final ConfiguratorService configuratorService;
+    private final CurrentUserProvider currentUserProvider;
 
     public OrderService(
             StockOrderRepository stockOrderRepository,
@@ -49,7 +53,8 @@ public class OrderService {
             UserRepository userRepository,
             ManagerAssignmentPolicy managerAssignmentPolicy,
             OrderTransitionPolicy orderTransitionPolicy,
-            ConfiguratorService configuratorService) {
+            ConfiguratorService configuratorService,
+            CurrentUserProvider currentUserProvider) {
         this.stockOrderRepository = Objects.requireNonNull(stockOrderRepository, "stockOrderRepository is required");
         this.customOrderRepository = Objects.requireNonNull(customOrderRepository, "customOrderRepository is required");
         this.carRepository = Objects.requireNonNull(carRepository, "carRepository is required");
@@ -58,10 +63,12 @@ public class OrderService {
         this.managerAssignmentPolicy = Objects.requireNonNull(managerAssignmentPolicy, "managerAssignmentPolicy is required");
         this.orderTransitionPolicy = Objects.requireNonNull(orderTransitionPolicy, "orderTransitionPolicy is required");
         this.configuratorService = Objects.requireNonNull(configuratorService, "configuratorService is required");
+        this.currentUserProvider = Objects.requireNonNull(currentUserProvider, "currentUserProvider is required");
     }
 
-    public StockOrderDto createStockOrder(UUID customerId, UUID carId) {
-        User customer = getValidatedClient(customerId);
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
+    public StockOrderDto createStockOrder(UUID carId) {
+        User customer = getValidatedCurrentUser();
         Car car = carRepository.findById(carId)
                 .orElseThrow(() -> new EntityNotFoundException("Car not found"));
         if (!car.available()) {
@@ -82,6 +89,7 @@ public class OrderService {
         return AppMapper.toDto(order);
     }
 
+    @PreAuthorize("@orderAccess.canChangeStockStatus(#orderId, #newStatus)")
     public StockOrderDto changeStockStatus(UUID orderId, StockOrderStatus newStatus) {
         StockCarOrder order = stockOrderRepository.findById(orderId)
                 .orElseThrow(() -> new EntityNotFoundException("Stock order not found"));
@@ -95,19 +103,24 @@ public class OrderService {
         return AppMapper.toDto(order);
     }
 
+    @PreAuthorize("@orderAccess.canAccessStockOrder(#id)")
     public StockOrderDto findStockById(UUID id) {
         StockCarOrder order = stockOrderRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Stock order not found"));
         return AppMapper.toDto(order);
     }
 
+    @PreAuthorize("hasAnyRole('USER', 'MANAGER', 'ADMIN')")
     public List<StockOrderDto> findAllStock() {
-        return stockOrderRepository.findAll().stream().map(AppMapper::toDto).toList();
+        List<StockCarOrder> orders = currentUserProvider.hasAnyRole(SecurityRoles.ADMIN, SecurityRoles.MANAGER)
+                ? stockOrderRepository.findAll()
+                : stockOrderRepository.findAllByCustomerId(currentUserProvider.currentUserId());
+        return orders.stream().map(AppMapper::toDto).toList();
     }
 
-    public CustomOrderDto createCustomOrder(UUID customerId, UUID carModelId, Map<ConfigType, UUID> selectedOptionIds) {
-        
-        User customer = getValidatedClient(customerId);
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
+    public CustomOrderDto createCustomOrder(UUID carModelId, Map<ConfigType, UUID> selectedOptionIds) {
+        User customer = getValidatedCurrentUser();
         User assignedManager = assignManager();
 
         ConfiguratorService.BuiltConfiguration builtConfiguration =
@@ -126,6 +139,7 @@ public class OrderService {
         return AppMapper.toDto(order);
     }
 
+    @PreAuthorize("@orderAccess.canChangeCustomStatus(#orderId, #newStatus)")
     public CustomOrderDto changeCustomStatus(UUID orderId, CustomOrderStatus newStatus) {
         CustomCarOrder order = customOrderRepository.findById(orderId)
                 .orElseThrow(() -> new EntityNotFoundException("Custom order not found"));
@@ -148,20 +162,25 @@ public class OrderService {
         return AppMapper.toDto(order);
     }
 
+    @PreAuthorize("@orderAccess.canAccessCustomOrder(#id)")
     public CustomOrderDto findCustomById(UUID id) {
         CustomCarOrder order = customOrderRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Custom order not found"));
         return AppMapper.toDto(order);
     }
 
+    @PreAuthorize("hasAnyRole('USER', 'MANAGER', 'ADMIN')")
     public List<CustomOrderDto> findAllCustom() {
-        return customOrderRepository.findAll().stream().map(AppMapper::toDto).toList();
+        List<CustomCarOrder> orders = currentUserProvider.hasAnyRole(SecurityRoles.ADMIN, SecurityRoles.MANAGER)
+                ? customOrderRepository.findAll()
+                : customOrderRepository.findAllByCustomerId(currentUserProvider.currentUserId());
+        return orders.stream().map(AppMapper::toDto).toList();
     }
 
-    private User getValidatedClient(UUID customerId) {
-        User customer = userRepository.findById(customerId)
+    private User getValidatedCurrentUser() {
+        User customer = userRepository.findById(currentUserProvider.currentUserId())
                 .orElseThrow(() -> new EntityNotFoundException("Customer not found"));
-        if (customer.role() != Role.CLIENT) {
+        if (!currentUserProvider.hasRole(SecurityRoles.ADMIN) && customer.role() != Role.CLIENT) {
             throw new DomainValidationException("Only client can create order");
         }
         return customer;

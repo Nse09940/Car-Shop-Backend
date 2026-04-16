@@ -76,6 +76,16 @@ public class JpaCustomOrderRepositoryAdapter implements CustomOrderRepository {
     }
 
     @Override
+    public List<CustomCarOrder> findAllByCustomerId(UUID customerId) {
+        return repository.findAllByCustomerIdAndRemovedFalse(customerId).stream().map(this::toDomain).toList();
+    }
+
+    @Override
+    public boolean isOwner(UUID orderId, UUID customerId) {
+        return repository.existsByIdAndCustomerIdAndRemovedFalse(orderId, customerId);
+    }
+
+    @Override
     public void deleteById(UUID id) {
         repository.findByIdAndRemovedFalse(id).ifPresent(entity -> {
             entity.setRemoved(true);

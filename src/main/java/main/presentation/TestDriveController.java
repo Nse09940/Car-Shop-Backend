@@ -26,7 +26,7 @@ public class TestDriveController {
 
     @PostMapping("/requests")
     public TestDriveDto createRequest(@RequestBody CreateTestDriveRequest request) {
-        return testDriveService.createRequest(request.customerId(), request.carId(), request.scheduledAt());
+        return testDriveService.createRequest(request.carId(), request.scheduledAt());
     }
 
     @GetMapping("/requests")
@@ -49,7 +49,7 @@ public class TestDriveController {
         return testDriveService.getTestDriveCars();
     }
 
-    public record CreateTestDriveRequest(UUID customerId, UUID carId, LocalDateTime scheduledAt) {
+    public record CreateTestDriveRequest(UUID carId, LocalDateTime scheduledAt) {
     }
 }
 

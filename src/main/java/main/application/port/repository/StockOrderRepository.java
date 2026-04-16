@@ -13,6 +13,10 @@ public interface StockOrderRepository {
 
     List<StockCarOrder> findAll();
 
+    List<StockCarOrder> findAllByCustomerId(UUID customerId);
+
+    boolean isOwner(UUID orderId, UUID customerId);
+
     void deleteById(UUID id);
 }
 

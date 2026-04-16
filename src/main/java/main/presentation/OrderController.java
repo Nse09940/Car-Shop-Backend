@@ -29,7 +29,7 @@ public class OrderController {
 
     @PostMapping("/stock")
     public StockOrderDto createStockOrder(@RequestBody CreateStockOrderRequest request) {
-        return orderService.createStockOrder(request.customerId(), request.carId());
+        return orderService.createStockOrder(request.carId());
     }
 
     @PatchMapping("/stock/{id}/status")
@@ -49,7 +49,7 @@ public class OrderController {
 
     @PostMapping("/custom")
     public CustomOrderDto createCustomOrder(@RequestBody CreateCustomOrderRequest request) {
-        return orderService.createCustomOrder(request.customerId(), request.carModelId(), request.selectedOptionIds());
+        return orderService.createCustomOrder(request.carModelId(), request.selectedOptionIds());
     }
 
     @PatchMapping("/custom/{id}/status")
@@ -67,13 +67,13 @@ public class OrderController {
         return orderService.findAllCustom();
     }
 
-    public record CreateStockOrderRequest(UUID customerId, UUID carId) {
+    public record CreateStockOrderRequest(UUID carId) {
     }
 
     public record ChangeStockStatusRequest(StockOrderStatus status) {
     }
 
-    public record CreateCustomOrderRequest(UUID customerId, UUID carModelId, Map<ConfigType, UUID> selectedOptionIds) {
+    public record CreateCustomOrderRequest(UUID carModelId, Map<ConfigType, UUID> selectedOptionIds) {
     }
 
     public record ChangeCustomStatusRequest(CustomOrderStatus status) {

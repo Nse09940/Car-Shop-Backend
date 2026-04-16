@@ -14,12 +14,14 @@ import main.domain.car.CarModel;
 import main.domain.TestDriveRequest;
 import main.domain.user.Role;
 import main.domain.user.User;
+import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
+@Service
 public class TestDriveService {
     private final TestDriveRepository testDriveRepository;
     private final CarRepository carRepository;

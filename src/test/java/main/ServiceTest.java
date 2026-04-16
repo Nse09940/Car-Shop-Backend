@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import main.domain.Money;
 import main.domain.configuration.ConfigType;
+import main.domain.configuration.TransmissionOption;
 import main.domain.configuration.OptionSpec;
 import main.domain.configuration.WheelOption;
 import main.domain.exception.DomainValidationException;
@@ -101,7 +102,7 @@ class ServiceTest {
             modelRepo.save(new CarModel(modelId, "BMW", "320i",
                     new Money(3000000), PROPS, Set.of(ConfigType.WHEELS)));
             wheelRepo.save(new WheelOption(
-                    new OptionSpec(UUID.randomUUID(), "Base Wheels", new Money(0), Set.of("320i"), true),
+                    new OptionSpec(UUID.randomUUID(), "Base Wheels", new Money(0), Set.of("320i"), UUID.randomUUID(), true),
                     17));
 
             // Act
@@ -119,7 +120,7 @@ class ServiceTest {
             modelRepo.save(new CarModel(modelId, "BMW", "320i",
                     new Money(3000000), PROPS, Set.of(ConfigType.WHEELS)));
             wheelRepo.save(new WheelOption(
-                    new OptionSpec(optId, "Sport Wheels", new Money(50000), Set.of("320i"), false),
+                    new OptionSpec(optId, "Sport Wheels", new Money(50000), Set.of("320i"), UUID.randomUUID(), false),
                     19));
 
             // Act
@@ -138,10 +139,10 @@ class ServiceTest {
             modelRepo.save(new CarModel(modelId, "BMW", "320i",
                     new Money(3000000), PROPS, Set.of(ConfigType.WHEELS)));
             wheelRepo.save(new WheelOption(
-                    new OptionSpec(optId, "X5 Wheels", new Money(50000), Set.of("X5"), false),
+                    new OptionSpec(optId, "X5 Wheels", new Money(50000), Set.of("X5"), UUID.randomUUID(), false),
                     19));
 
-            // Act + Assert
+            // Act Assert
             assertThrows(IncompatibleComponentException.class,
                     () -> service.buildConfiguration(modelId, Map.of(ConfigType.WHEELS, optId)));
         }
@@ -152,6 +153,7 @@ class ServiceTest {
         InMemoryStockOrderRepository stockRepo;
         InMemoryCustomOrderRepository customRepo;
         InMemoryCarRepository carRepo;
+        InMemoryPartRepository partRepo;
         InMemoryUserRepository userRepo;
         InMemoryCarModelRepository modelRepo;
         InMemoryWheelOptionRepository wheelRepo;
@@ -165,6 +167,7 @@ class ServiceTest {
             stockRepo = new InMemoryStockOrderRepository();
             customRepo = new InMemoryCustomOrderRepository();
             carRepo = new InMemoryCarRepository();
+            partRepo = new InMemoryPartRepository();
             userRepo = new InMemoryUserRepository();
             modelRepo = new InMemoryCarModelRepository();
             wheelRepo = new InMemoryWheelOptionRepository();
@@ -174,7 +177,7 @@ class ServiceTest {
 
             var configurator = new ConfiguratorService(modelRepo, wheelRepo, transmissionRepo, steeringRepo, interiorRepo,
                     new DefaultCompatibilityPolicy());
-            service = new OrderService(stockRepo, customRepo, carRepo, userRepo,
+            service = new OrderService(stockRepo, customRepo, carRepo, partRepo, userRepo,
                     new RandomManagerAssignmentPolicy(new Random(42)),
                     new DefaultOrderTransitionPolicy(),
                     configurator);
@@ -228,8 +231,9 @@ class ServiceTest {
             UUID optId = UUID.randomUUID();
             modelRepo.save(new CarModel(modelId, "BMW", "320i",
                     new Money(3000000), PROPS, Set.of(ConfigType.WHEELS)));
+            UUID partId = UUID.randomUUID();
             wheelRepo.save(new WheelOption(
-                    new OptionSpec(optId, "Wheels", new Money(50000), Set.of("320i"), false),
+                    new OptionSpec(optId, "Wheels", new Money(50000), Set.of("320i"), partId, false),
                     18));
 
             // Act
@@ -239,6 +243,111 @@ class ServiceTest {
             // Assert
             assertEquals(CustomOrderStatus.CREATED, dto.status());
             assertEquals(3050000, dto.totalPrice().rubles());
+        }
+
+        @Test
+        void customOrderStatusTransitions_reserveAndReleasePart() {
+            // Arrange
+            User client = addClient();
+            addManager();
+            UUID modelId = UUID.randomUUID();
+            UUID partId = UUID.randomUUID();
+            UUID optId = UUID.randomUUID();
+            modelRepo.save(new CarModel(modelId, "BMW", "320i",
+                    new Money(3000000), PROPS, Set.of(ConfigType.WHEELS)));
+            partRepo.save(new CarPart(partId, "Wheel kit", "WK-1", new Money(10000), Set.of("320i"), ConfigType.WHEELS, 3, 0));
+            wheelRepo.save(new WheelOption(
+                    new OptionSpec(optId, "Wheels", new Money(50000), Set.of("320i"), partId, false),
+                    18));
+
+            CustomOrderDto created = service.createCustomOrder(client.id(), modelId, Map.of(ConfigType.WHEELS, optId));
+
+            // Act
+            service.changeCustomStatus(created.id(), CustomOrderStatus.WAREHOUSE_APPROVED);
+            CarPart afterReserve = partRepo.findById(partId).orElseThrow();
+            service.changeCustomStatus(created.id(), CustomOrderStatus.CANCELLED);
+            CarPart afterCancel = partRepo.findById(partId).orElseThrow();
+
+            // Assert
+            assertEquals(1, afterReserve.reserved());
+            assertEquals(3, afterReserve.inStock());
+            assertEquals(0, afterCancel.reserved());
+            assertEquals(3, afterCancel.inStock());
+        }
+
+        @Test
+        void customOrderWarehouseApproval_failsWhenPartStockIsInsufficient() {
+            // Arrange
+            User client = addClient();
+            addManager();
+            UUID modelId = UUID.randomUUID();
+            UUID partId = UUID.randomUUID();
+            UUID optId = UUID.randomUUID();
+            modelRepo.save(new CarModel(modelId, "BMW", "320i",
+                    new Money(3000000), PROPS, Set.of(ConfigType.WHEELS)));
+            partRepo.save(new CarPart(partId, "Wheel kit", "WK-2", new Money(10000), Set.of("320i"), ConfigType.WHEELS, 0, 0));
+            wheelRepo.save(new WheelOption(
+                    new OptionSpec(optId, "Wheels", new Money(50000), Set.of("320i"), partId, false),
+                    18));
+
+            CustomOrderDto created = service.createCustomOrder(client.id(), modelId, Map.of(ConfigType.WHEELS, optId));
+
+            // Act Assert
+            assertThrows(DomainValidationException.class,
+                    () -> service.changeCustomStatus(created.id(), CustomOrderStatus.WAREHOUSE_APPROVED));
+        }
+
+        @Test
+        void customOrderWarehouseApproval_failsWhenPartTypeDoesNotMatchOptionType() {
+            // Arrange
+            User client = addClient();
+            addManager();
+            UUID modelId = UUID.randomUUID();
+            UUID partId = UUID.randomUUID();
+            UUID optId = UUID.randomUUID();
+            modelRepo.save(new CarModel(modelId, "BMW", "320i",
+                    new Money(3000000), PROPS, Set.of(ConfigType.WHEELS)));
+            partRepo.save(new CarPart(partId, "Transmission kit", "TR-1", new Money(10000), Set.of("320i"), ConfigType.TRANSMISSION, 1, 0));
+            wheelRepo.save(new WheelOption(
+                    new OptionSpec(optId, "Wheels", new Money(50000), Set.of("320i"), partId, false),
+                    18));
+
+            CustomOrderDto created = service.createCustomOrder(client.id(), modelId, Map.of(ConfigType.WHEELS, optId));
+
+            // Act Assert
+            assertThrows(DomainValidationException.class,
+                    () -> service.changeCustomStatus(created.id(), CustomOrderStatus.WAREHOUSE_APPROVED));
+        }
+
+        @Test
+        void customOrderCompletion_consumesReservedPart() {
+            // Arrange
+            User client = addClient();
+            addManager();
+            UUID modelId = UUID.randomUUID();
+            UUID partId = UUID.randomUUID();
+            UUID optId = UUID.randomUUID();
+            modelRepo.save(new CarModel(modelId, "BMW", "320i",
+                    new Money(3000000), PROPS, Set.of(ConfigType.WHEELS)));
+            partRepo.save(new CarPart(partId, "Wheel kit", "WK-3", new Money(10000), Set.of("320i"), ConfigType.WHEELS, 2, 0));
+            wheelRepo.save(new WheelOption(
+                    new OptionSpec(optId, "Wheels", new Money(50000), Set.of("320i"), partId, false),
+                    18));
+
+            CustomOrderDto created = service.createCustomOrder(client.id(), modelId, Map.of(ConfigType.WHEELS, optId));
+
+            // Act
+            service.changeCustomStatus(created.id(), CustomOrderStatus.WAREHOUSE_APPROVED);
+            service.changeCustomStatus(created.id(), CustomOrderStatus.AWAITING_PAYMENT);
+            service.changeCustomStatus(created.id(), CustomOrderStatus.PAID);
+            service.changeCustomStatus(created.id(), CustomOrderStatus.AWAITING_DELIVERY);
+            service.changeCustomStatus(created.id(), CustomOrderStatus.READY_FOR_HANDOVER);
+            service.changeCustomStatus(created.id(), CustomOrderStatus.COMPLETED);
+            CarPart afterComplete = partRepo.findById(partId).orElseThrow();
+
+            // Assert
+            assertEquals(1, afterComplete.inStock());
+            assertEquals(0, afterComplete.reserved());
         }
     }
 
@@ -303,14 +412,14 @@ class ServiceTest {
         @Test
         void partFullCrud() {
             // Arrange
-            PartDto input = new PartDto(null, "Brake", "BBBB", new Money(5000), Set.of("320i"));
+            PartDto input = new PartDto(null, "Brake", "BBBB", new Money(5000), Set.of("320i"), ConfigType.WHEELS);
 
             // Act
             PartDto created = service.create(input);
             String createdName = service.findById(created.id()).name();
             String updatedName = service.update(created.id(),
-                    new PartDto(created.id(), "Brake v2", "BBBB", new Money(6000), Set.of("320i"))).name();
-            service.create(new PartDto(null, "F", "F1", new Money(1), Set.of()));
+                    new PartDto(created.id(), "Brake v2", "BBBB", new Money(6000), Set.of("320i"), ConfigType.WHEELS)).name();
+            service.create(new PartDto(null, "F", "F1", new Money(1), Set.of(), ConfigType.STEERING));
             int allCount = service.findAll().size();
             service.delete(created.id());
 
@@ -372,13 +481,28 @@ class ServiceTest {
             assertEquals(1, service.listUsers().size());
             service.deleteUser(u.id());
 
+            UUID partId = UUID.randomUUID();
+            service.savePart(new CarPart(partId, "Wheel kit", "WK-5", new Money(10000), Set.of("320i"), ConfigType.WHEELS));
             WheelOption opt = new WheelOption(
-                    new OptionSpec(UUID.randomUUID(), "Wheels", new Money(10000), Set.of("320i"), false),
+                    new OptionSpec(UUID.randomUUID(), "Wheels", new Money(10000), Set.of("320i"), partId, false),
                     18);
             service.saveWheelOption(opt);
             assertEquals(1, service.listWheelOptions().size());
             service.deleteWheelOption(opt.spec().id());
             assertTrue(service.listWheelOptions().isEmpty());
+        }
+
+        @Test
+        void saveTransmissionOption_rejectsPartWithWrongType() {
+            // Arrange
+            UUID partId = UUID.randomUUID();
+            service.savePart(new CarPart(partId, "Wheel kit", "WK-4", new Money(10000), Set.of("320i"), ConfigType.WHEELS));
+            TransmissionOption transmission = new TransmissionOption(
+                    new OptionSpec(UUID.randomUUID(), "MT 6", new Money(0), Set.of("320i"), partId, false),
+                    TransmissionType.MANUAL);
+
+            // Act Assert
+            assertThrows(DomainValidationException.class, () -> service.saveTransmissionOption(transmission));
         }
     }
 }

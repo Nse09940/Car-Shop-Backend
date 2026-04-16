@@ -24,13 +24,17 @@ import main.domain.configuration.InteriorOption;
 import main.domain.configuration.SteeringOption;
 import main.domain.configuration.TransmissionOption;
 import main.domain.configuration.WheelOption;
+import main.domain.configuration.ConfigType;
+import main.domain.exception.DomainValidationException;
 import main.domain.exception.EntityNotFoundException;
 import main.domain.user.User;
+import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
+@Service
 public class SystemAdminService {
     private final CarModelRepository carModelRepository;
     private final CarRepository carRepository;
@@ -129,6 +133,7 @@ public class SystemAdminService {
 
     
     public void saveWheelOption(WheelOption option) {
+        validateOptionPartType(option.spec().carPartId(), ConfigType.WHEELS);
         wheelOptionRepository.save(option);
     }
 
@@ -141,6 +146,7 @@ public class SystemAdminService {
     }
 
     public void saveTransmissionOption(TransmissionOption option) {
+        validateOptionPartType(option.spec().carPartId(), ConfigType.TRANSMISSION);
         transmissionOptionRepository.save(option);
     }
 
@@ -153,6 +159,7 @@ public class SystemAdminService {
     }
 
     public void saveSteeringOption(SteeringOption option) {
+        validateOptionPartType(option.spec().carPartId(), ConfigType.STEERING);
         steeringOptionRepository.save(option);
     }
 
@@ -165,6 +172,7 @@ public class SystemAdminService {
     }
 
     public void saveInteriorOption(InteriorOption option) {
+        validateOptionPartType(option.spec().carPartId(), ConfigType.INTERIOR);
         interiorOptionRepository.save(option);
     }
 
@@ -200,5 +208,14 @@ public class SystemAdminService {
 
     public void deleteTestDrive(UUID id) {
         testDriveRepository.deleteById(id);
+    }
+
+    private void validateOptionPartType(UUID partId, ConfigType expectedType) {
+        CarPart part = partRepository.findById(partId)
+                .orElseThrow(() -> new EntityNotFoundException("Part not found"));
+        if (part.partType() != expectedType) {
+            throw new DomainValidationException(
+                    "Part type mismatch: expected " + expectedType + ", actual " + part.partType());
+        }
     }
 }

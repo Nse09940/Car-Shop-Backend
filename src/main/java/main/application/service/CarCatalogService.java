@@ -10,6 +10,7 @@ import main.domain.exception.EntityNotFoundException;
 import main.domain.car.Car;
 import main.domain.car.CarModel;
 import main.domain.car.CarProperty;
+import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Map;
@@ -18,6 +19,7 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+@Service
 public class CarCatalogService {
     private final CarRepository carRepository;
     private final CarModelRepository carModelRepository;

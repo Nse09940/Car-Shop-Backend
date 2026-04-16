@@ -11,6 +11,7 @@ public record OptionSpec(
         String name,
         Money surcharge,
         Set<String> compatibleModelCodes,
+        UUID carPartId,
         boolean baseOption) {
 
     public OptionSpec {
@@ -18,6 +19,7 @@ public record OptionSpec(
         Objects.requireNonNull(name, "name is required");
         Objects.requireNonNull(surcharge, "surcharge is required");
         compatibleModelCodes = Set.copyOf(Objects.requireNonNull(compatibleModelCodes, "compatibleModelCodes is required"));
+        Objects.requireNonNull(carPartId, "carPartId is required");
     }
 
     public boolean isCompatibleWith(String modelCode) {

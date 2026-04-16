@@ -36,7 +36,7 @@ class RepositoryTest {
         var carRepo = new InMemoryCarRepository();
         Car car = new Car(UUID.randomUUID(), "VIN-001", UUID.randomUUID(), "Red", new Money(2000000), true, false);
         var partRepo = new InMemoryPartRepository();
-        CarPart part = new CarPart(UUID.randomUUID(), "Brake", "BBBB", new Money(5000), Set.of("320i"));
+        CarPart part = new CarPart(UUID.randomUUID(), "Brake", "BBBB", new Money(5000), Set.of("320i"), ConfigType.WHEELS);
         var userRepo = new InMemoryUserRepository();
 
         // Act
@@ -73,10 +73,10 @@ class RepositoryTest {
         // Arrange
         var wheelRepo = new InMemoryWheelOptionRepository();
         WheelOption baseWheel = new WheelOption(
-                new OptionSpec(UUID.randomUUID(), "Base Wheels", new Money(0), Set.of("320i"), true),
+                new OptionSpec(UUID.randomUUID(), "Base Wheels", new Money(0), Set.of("320i"), UUID.randomUUID(), true),
                 17);
         WheelOption premiumWheel = new WheelOption(
-                new OptionSpec(UUID.randomUUID(), "Premium Wheels", new Money(50000), Set.of("320i"), false),
+                new OptionSpec(UUID.randomUUID(), "Premium Wheels", new Money(50000), Set.of("320i"), UUID.randomUUID(), false),
                 19);
 
         // Act

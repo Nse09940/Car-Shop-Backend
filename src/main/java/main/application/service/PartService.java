@@ -4,11 +4,13 @@ import main.application.dto.PartDto;
 import main.application.mapper.AppMapper;
 import main.application.port.repository.PartRepository;
 import main.domain.exception.EntityNotFoundException;
+import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
+@Service
 public class PartService {
     private final PartRepository partRepository;
 

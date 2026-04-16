@@ -21,6 +21,7 @@ import main.domain.configuration.OptionSpec;
 import main.domain.configuration.SteeringOption;
 import main.domain.configuration.TransmissionOption;
 import main.domain.configuration.WheelOption;
+import org.springframework.stereotype.Service;
 
 import java.util.EnumMap;
 import java.util.List;
@@ -28,6 +29,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
+@Service
 public class ConfiguratorService {
     private final CarModelRepository carModelRepository;
     private final WheelOptionRepository wheelOptionRepository;

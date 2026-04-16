@@ -3,12 +3,14 @@ package main.infrastructure.policy;
 import main.application.port.policy.OrderTransitionPolicy;
 import main.domain.order.CustomOrderStatus;
 import main.domain.order.StockOrderStatus;
+import org.springframework.stereotype.Component;
 
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.Map;
 import java.util.Set;
 
+@Component
 public class DefaultOrderTransitionPolicy implements OrderTransitionPolicy {
     private final Map<StockOrderStatus, Set<StockOrderStatus>> stockTransitions;
     private final Map<CustomOrderStatus, Set<CustomOrderStatus>> customTransitions;

@@ -34,8 +34,9 @@ class DomainTest {
         Car car = new Car(UUID.randomUUID(), "VIN-1", UUID.randomUUID(), "Red", new Money(1000000), true, false);
         CarModel m = new CarModel(UUID.randomUUID(), "BMW", "320i",
                 new Money(3000000), PROPS, Set.of(ConfigType.WHEELS));
-        CarPart part = new CarPart(UUID.randomUUID(), "Brake", "BP-1", new Money(5000), Set.of("320i"));
-        OptionSpec wheelSpec = new OptionSpec(UUID.randomUUID(), "M-Sport", new Money(95000), Set.of("320i"), false);
+        CarPart part = new CarPart(UUID.randomUUID(), "Brake", "BP-1", new Money(5000), Set.of("320i"), ConfigType.WHEELS);
+        OptionSpec wheelSpec = new OptionSpec(
+                UUID.randomUUID(), "M-Sport", new Money(95000), Set.of("320i"), UUID.randomUUID(), false);
         WheelOption wheelOption = new WheelOption(wheelSpec, 19);
 
         // Act
@@ -64,7 +65,7 @@ class DomainTest {
     void configurationAndOrders() {
         // Arrange
         WheelOption wheel = new WheelOption(
-                new OptionSpec(UUID.randomUUID(), "W", new Money(95000), Set.of("320i"), true),
+                new OptionSpec(UUID.randomUUID(), "W", new Money(95000), Set.of("320i"), UUID.randomUUID(), true),
                 17);
         Map<ConfigType, WheelOption> map = new EnumMap<>(ConfigType.class);
         map.put(ConfigType.WHEELS, wheel);

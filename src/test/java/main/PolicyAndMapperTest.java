@@ -36,7 +36,7 @@ class PolicyAndMapperTest {
         // Arrange
         var policy = new DefaultCompatibilityPolicy();
         OptionSpec spec = new OptionSpec(UUID.randomUUID(), "19'' M-Sport",
-                new Money(95000), Set.of("320i", "330i"), false);
+                new Money(95000), Set.of("320i", "330i"), UUID.randomUUID(), false);
         WheelOption opt = new WheelOption(spec, 19);
 
         // Act
@@ -104,7 +104,7 @@ class PolicyAndMapperTest {
                 new CarConfiguration(null, null, null, null), new Money(4000000), CustomOrderStatus.CREATED);
         TestDriveRequest req = new TestDriveRequest(UUID.randomUUID(), UUID.randomUUID(),
                 UUID.randomUUID(), LocalDateTime.now().plusDays(2));
-        var part = new CarPart(UUID.randomUUID(), "Brake", "BBBB", new Money(5000), Set.of("320i"));
+        var part = new CarPart(UUID.randomUUID(), "Brake", "BBBB", new Money(5000), Set.of("320i"), ConfigType.WHEELS);
 
         // Act
         String carBrand = AppMapper.toDto(car, model).brand();

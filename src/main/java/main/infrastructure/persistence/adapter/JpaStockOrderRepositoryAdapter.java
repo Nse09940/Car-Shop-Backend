@@ -40,6 +40,16 @@ public class JpaStockOrderRepositoryAdapter implements StockOrderRepository {
     }
 
     @Override
+    public List<StockCarOrder> findAllByCustomerId(UUID customerId) {
+        return repository.findAllByCustomerIdAndRemovedFalse(customerId).stream().map(mapper::toDomain).toList();
+    }
+
+    @Override
+    public boolean isOwner(UUID orderId, UUID customerId) {
+        return repository.existsByIdAndCustomerIdAndRemovedFalse(orderId, customerId);
+    }
+
+    @Override
     public void deleteById(UUID id) {
         repository.findByIdAndRemovedFalse(id).ifPresent(entity -> {
             entity.setRemoved(true);

@@ -3,6 +3,12 @@ spring:
     url: ${APP_DB_URL:jdbc:postgresql://localhost:5432/auto_shop}
     username: ${APP_DB_USER:postgres}
     password: ${APP_DB_PASSWORD:postgres}
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${APP_SECURITY_ISSUER_URI:http://localhost:8081/realms/auto-shop}
+          jwk-set-uri: ${APP_SECURITY_JWK_SET_URI:http://localhost:8081/realms/auto-shop/protocol/openid-connect/certs}
   jpa:
     hibernate:
       ddl-auto: validate
@@ -19,4 +25,3 @@ springdoc:
 
 server:
   port: ${APP_HTTP_PORT:8080}
-

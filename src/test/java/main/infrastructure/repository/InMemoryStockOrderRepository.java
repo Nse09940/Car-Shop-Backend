@@ -29,6 +29,19 @@ public class InMemoryStockOrderRepository implements StockOrderRepository {
     }
 
     @Override
+    public List<StockCarOrder> findAllByCustomerId(UUID customerId) {
+        return storage.values().stream()
+                .filter(order -> order.customerId().equals(customerId))
+                .toList();
+    }
+
+    @Override
+    public boolean isOwner(UUID orderId, UUID customerId) {
+        StockCarOrder order = storage.get(orderId);
+        return order != null && order.customerId().equals(customerId);
+    }
+
+    @Override
     public void deleteById(UUID id) {
         storage.remove(id);
     }

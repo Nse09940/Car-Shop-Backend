@@ -11,5 +11,9 @@ public interface StockOrderJpaRepository extends JpaRepository<StockOrderJpaEnti
     Optional<StockOrderJpaEntity> findByIdAndRemovedFalse(UUID id);
 
     List<StockOrderJpaEntity> findAllByRemovedFalse();
+
+    List<StockOrderJpaEntity> findAllByCustomerIdAndRemovedFalse(UUID customerId);
+
+    boolean existsByIdAndCustomerIdAndRemovedFalse(UUID id, UUID customerId);
 }
 

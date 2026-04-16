@@ -11,5 +11,9 @@ public interface CustomOrderJpaRepository extends JpaRepository<CustomOrderJpaEn
     Optional<CustomOrderJpaEntity> findByIdAndRemovedFalse(UUID id);
 
     List<CustomOrderJpaEntity> findAllByRemovedFalse();
+
+    List<CustomOrderJpaEntity> findAllByCustomerIdAndRemovedFalse(UUID customerId);
+
+    boolean existsByIdAndCustomerIdAndRemovedFalse(UUID id, UUID customerId);
 }
 

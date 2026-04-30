@@ -1,12 +1,19 @@
 .gradle
+.gradle-home/
+.gradle-local/
+.gradle-user-home/
 build/
 !gradle/wrapper/gradle-wrapper.jar
 !**/src/main/**/build/
 !**/src/test/**/build/
 
+.tmp-order-jar/
+.tmp-storage-jar/
+
 ### IntelliJ IDEA ###
 .idea/modules.xml
 .idea/jarRepositories.xml
+.idea/gradle.xml
 .idea/compiler.xml
 .idea/libraries/
 *.iws

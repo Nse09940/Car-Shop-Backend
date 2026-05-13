@@ -50,7 +50,7 @@ class OutboxTest {
         verify(repository).save(captor.capture());
         OutboxEventJpaEntity entity = captor.getValue();
 
-        assertEquals(EventType.ORDER_APPROVED.name(), entity.getEventType());
+        assertEquals(EventType.CUSTOM_ORDER_PARTS_RESERVATION_COMPLETED.name(), entity.getEventType());
         assertEquals(EventTopics.STORAGE_EVENTS, entity.getTopic());
         assertEquals(orderId, entity.getAggregateId());
         assertEquals("trace-approve", entity.getTraceId());
@@ -59,7 +59,7 @@ class OutboxTest {
 
         JsonNode root = objectMapper.readTree(entity.getPayload());
         assertEquals(entity.getId().toString(), root.get("eventId").asText());
-        assertEquals(EventType.ORDER_APPROVED.name(), root.get("eventType").asText());
+        assertEquals(EventType.CUSTOM_ORDER_PARTS_RESERVATION_COMPLETED.name(), root.get("eventType").asText());
         assertEquals(orderId.toString(), root.get("orderId").asText());
         assertEquals("CUSTOM", root.get("orderType").asText());
         assertEquals(assemblyOrderId.toString(), root.get("payload").get("assemblyOrderId").asText());
@@ -92,6 +92,57 @@ class OutboxTest {
         assertEquals("STOCK", root.get("orderType").asText());
         assertEquals(carId.toString(), root.get("payload").get("carId").asText());
         assertEquals("No reservation", root.get("payload").get("reason").asText());
+    }
+
+    @Test
+    void storageOutboxService_savesCustomReleaseCompletedEnvelope() throws Exception {
+        OutboxEventJpaRepository repository = mock(OutboxEventJpaRepository.class);
+        TraceIdProvider traceIdProvider = mock(TraceIdProvider.class);
+        ObjectMapper objectMapper = new ObjectMapper().findAndRegisterModules();
+        StorageOutboxService service = new StorageOutboxService(repository, objectMapper, traceIdProvider);
+
+        UUID orderId = UUID.randomUUID();
+        UUID assemblyOrderId = UUID.randomUUID();
+        when(traceIdProvider.currentOrCreate()).thenReturn("trace-custom-release");
+
+        service.enqueueCustomReservationReleaseCompleted(orderId, assemblyOrderId);
+
+        var captor = org.mockito.ArgumentCaptor.forClass(OutboxEventJpaEntity.class);
+        verify(repository).save(captor.capture());
+        OutboxEventJpaEntity entity = captor.getValue();
+
+        assertEquals(EventType.CUSTOM_ORDER_RESERVATION_RELEASE_COMPLETED.name(), entity.getEventType());
+
+        JsonNode root = objectMapper.readTree(entity.getPayload());
+        assertEquals(EventType.CUSTOM_ORDER_RESERVATION_RELEASE_COMPLETED.name(), root.get("eventType").asText());
+        assertEquals("CUSTOM", root.get("orderType").asText());
+        assertEquals(assemblyOrderId.toString(), root.get("payload").get("assemblyOrderId").asText());
+    }
+
+    @Test
+    void storageOutboxService_savesStockReleaseRejectedEnvelope() throws Exception {
+        OutboxEventJpaRepository repository = mock(OutboxEventJpaRepository.class);
+        TraceIdProvider traceIdProvider = mock(TraceIdProvider.class);
+        ObjectMapper objectMapper = new ObjectMapper().findAndRegisterModules();
+        StorageOutboxService service = new StorageOutboxService(repository, objectMapper, traceIdProvider);
+
+        UUID orderId = UUID.randomUUID();
+        UUID carId = UUID.randomUUID();
+        when(traceIdProvider.currentOrCreate()).thenReturn("trace-stock-release");
+
+        service.enqueueStockCarReservationReleaseRejected(orderId, carId, "Already written off");
+
+        var captor = org.mockito.ArgumentCaptor.forClass(OutboxEventJpaEntity.class);
+        verify(repository).save(captor.capture());
+        OutboxEventJpaEntity entity = captor.getValue();
+
+        assertEquals(EventType.STOCK_CAR_RESERVATION_RELEASE_REJECTED.name(), entity.getEventType());
+
+        JsonNode root = objectMapper.readTree(entity.getPayload());
+        assertEquals(EventType.STOCK_CAR_RESERVATION_RELEASE_REJECTED.name(), root.get("eventType").asText());
+        assertEquals("STOCK", root.get("orderType").asText());
+        assertEquals(carId.toString(), root.get("payload").get("carId").asText());
+        assertEquals("Already written off", root.get("payload").get("reason").asText());
     }
 
     @Test
@@ -141,7 +192,7 @@ class OutboxTest {
     private static OutboxEventJpaEntity pendingEvent(String topic, UUID aggregateId, String payload) {
         OutboxEventJpaEntity event = new OutboxEventJpaEntity();
         event.setId(UUID.randomUUID());
-        event.setEventType(EventType.ORDER_APPROVED.name());
+        event.setEventType(EventType.CUSTOM_ORDER_PARTS_RESERVATION_COMPLETED.name());
         event.setTopic(topic);
         event.setAggregateId(aggregateId);
         event.setTraceId("trace");

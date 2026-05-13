@@ -15,5 +15,5 @@ FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
 COPY --from=builder /tmp/app.jar /app/app.jar
 
-EXPOSE 8082
+EXPOSE 8082 9090
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]

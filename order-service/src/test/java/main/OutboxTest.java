@@ -100,13 +100,13 @@ class OutboxTest {
         );
         when(traceIdProvider.currentOrCreate()).thenReturn("trace-custom");
 
-        service.enqueueOrderSentForApproval(order, List.of(new contracts.events.RequiredPartItem(partId, 2)));
+        service.enqueueCustomCarPartsReservationRequested(order, List.of(new contracts.events.RequiredPartItem(partId, 2)));
 
         var captor = org.mockito.ArgumentCaptor.forClass(OutboxEventJpaEntity.class);
         verify(repository).save(captor.capture());
         OutboxEventJpaEntity entity = captor.getValue();
 
-        assertEquals(EventType.ORDER_SENT_FOR_APPROVAL.name(), entity.getEventType());
+        assertEquals(EventType.CUSTOM_ORDER_PARTS_RESERVATION_REQUESTED.name(), entity.getEventType());
         assertEquals(EventTopics.ORDER_EVENTS, entity.getTopic());
         assertEquals(orderId, entity.getAggregateId());
         assertEquals("trace-custom", entity.getTraceId());
@@ -117,6 +117,40 @@ class OutboxTest {
         assertEquals(modelId.toString(), root.get("payload").get("carModelId").asText());
         assertEquals(partId.toString(), root.get("payload").get("requiredParts").get(0).get("partId").asText());
         assertEquals(2, root.get("payload").get("requiredParts").get(0).get("quantity").asInt());
+    }
+
+    @Test
+    void orderOutboxService_savesStockReservationReleaseEnvelope() throws Exception {
+        OutboxEventJpaRepository repository = mock(OutboxEventJpaRepository.class);
+        TraceIdProvider traceIdProvider = mock(TraceIdProvider.class);
+        ObjectMapper objectMapper = new ObjectMapper().findAndRegisterModules();
+        OrderOutboxService service = new OrderOutboxService(repository, objectMapper, traceIdProvider);
+
+        UUID orderId = UUID.randomUUID();
+        UUID carId = UUID.randomUUID();
+        StockCarOrder order = new StockCarOrder(
+                orderId,
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                LocalDateTime.now(),
+                carId,
+                StockOrderStatus.MANAGER_APPROVED
+        );
+        when(traceIdProvider.currentOrCreate()).thenReturn("trace-release");
+
+        service.enqueueStockCarReservationReleaseRequested(order);
+
+        var captor = org.mockito.ArgumentCaptor.forClass(OutboxEventJpaEntity.class);
+        verify(repository).save(captor.capture());
+        OutboxEventJpaEntity entity = captor.getValue();
+
+        assertEquals(EventType.STOCK_CAR_RESERVATION_RELEASE_REQUESTED.name(), entity.getEventType());
+        assertEquals(EventTopics.ORDER_EVENTS, entity.getTopic());
+
+        JsonNode root = objectMapper.readTree(entity.getPayload());
+        assertEquals(EventType.STOCK_CAR_RESERVATION_RELEASE_REQUESTED.name(), root.get("eventType").asText());
+        assertEquals("STOCK", root.get("orderType").asText());
+        assertEquals(carId.toString(), root.get("payload").get("carId").asText());
     }
 
     @Test
@@ -166,7 +200,7 @@ class OutboxTest {
     private static OutboxEventJpaEntity pendingEvent(String topic, UUID aggregateId, String payload) {
         OutboxEventJpaEntity event = new OutboxEventJpaEntity();
         event.setId(UUID.randomUUID());
-        event.setEventType(EventType.ORDER_SENT_FOR_APPROVAL.name());
+        event.setEventType(EventType.CUSTOM_ORDER_PARTS_RESERVATION_REQUESTED.name());
         event.setTopic(topic);
         event.setAggregateId(aggregateId);
         event.setTraceId("trace");

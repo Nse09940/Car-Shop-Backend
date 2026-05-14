@@ -10,13 +10,13 @@ import io.grpc.stub.StreamObserver;
 import main.application.service.StorageCarQueryService;
 import main.domain.car.Car;
 import main.domain.exception.EntityNotFoundException;
+import net.devh.boot.grpc.server.service.GrpcService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Component;
 
 import java.util.UUID;
 
-@Component
+@GrpcService
 public class StorageCarGrpcService extends StorageCarServiceGrpc.StorageCarServiceImplBase {
     private static final Logger log = LoggerFactory.getLogger(StorageCarGrpcService.class);
 

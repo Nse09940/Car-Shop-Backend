@@ -36,6 +36,12 @@ springdoc:
   swagger-ui:
     path: /swagger-ui.html
 
+grpc:
+  client:
+    storage-service:
+      address: static://${APP_STORAGE_GRPC_HOST:localhost}:${APP_STORAGE_GRPC_PORT:9090}
+      negotiation-type: plaintext
+
 server:
   port: ${APP_HTTP_PORT:8080}
 
@@ -45,8 +51,6 @@ app:
   storage:
     base-url: ${APP_STORAGE_BASE_URL:http://localhost:8082}
     grpc:
-      host: ${APP_STORAGE_GRPC_HOST:localhost}
-      port: ${APP_STORAGE_GRPC_PORT:9090}
       timeout-ms: ${APP_STORAGE_GRPC_TIMEOUT_MS:1500}
   outbox:
     publish-interval-ms: ${APP_OUTBOX_PUBLISH_INTERVAL_MS:1000}

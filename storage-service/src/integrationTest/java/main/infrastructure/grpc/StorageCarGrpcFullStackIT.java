@@ -4,9 +4,9 @@ import contracts.grpc.GetAvailableCarRequest;
 import contracts.grpc.ListAvailableCarsRequest;
 import contracts.grpc.StorageCarServiceGrpc;
 import io.grpc.ManagedChannel;
-import io.grpc.ManagedChannelBuilder;
 import io.grpc.Status;
 import io.grpc.StatusRuntimeException;
+import io.grpc.inprocess.InProcessChannelBuilder;
 import main.Application;
 import main.infrastructure.persistence.entity.CarJpaEntity;
 import main.infrastructure.persistence.repository.CarJpaRepository;
@@ -32,7 +32,12 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-@SpringBootTest(classes = Application.class)
+@SpringBootTest(
+        classes = Application.class,
+        properties = {
+                "grpc.server.inProcessName=storage-full-stack",
+                "grpc.server.port=-1"
+        })
 @Testcontainers(disabledWithoutDocker = true)
 class StorageCarGrpcFullStackIT {
     private static final UUID SEED_MODEL_ID = UUID.fromString("10000000-0000-0000-0000-000000000001");
@@ -58,11 +63,7 @@ class StorageCarGrpcFullStackIT {
         registry.add("spring.security.oauth2.resourceserver.jwt.jwk-set-uri", () -> "http://localhost/test-jwks");
         registry.add("spring.kafka.bootstrap-servers", kafka::getBootstrapServers);
         registry.add("app.kafka.consumer-group", () -> "storage-service-grpc-full-stack-it");
-        registry.add("app.grpc.port", () -> "0");
     }
-
-    @Autowired
-    private StorageGrpcServer grpcServer;
 
     @Autowired
     private CarJpaRepository carJpaRepository;
@@ -113,8 +114,7 @@ class StorageCarGrpcFullStackIT {
     }
 
     private StorageCarServiceGrpc.StorageCarServiceBlockingStub grpcStub() {
-        channel = ManagedChannelBuilder.forAddress("localhost", grpcServer.getPort())
-                .usePlaintext()
+        channel = InProcessChannelBuilder.forName("storage-full-stack")
                 .build();
         return StorageCarServiceGrpc.newBlockingStub(channel);
     }

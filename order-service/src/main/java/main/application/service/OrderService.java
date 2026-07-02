@@ -253,6 +253,7 @@ public class OrderService {
         if (order.status() == StockOrderStatus.PAID) {
             order.setStatus(StockOrderStatus.AWAITING_DELIVERY);
             stockOrderRepository.save(order);
+            orderOutboxService.enqueueDeliveryPlanningRequested(order);
         }
     }
 
@@ -293,6 +294,7 @@ public class OrderService {
         if (order.status() == CustomOrderStatus.PAID) {
             order.setStatus(CustomOrderStatus.AWAITING_DELIVERY);
             customOrderRepository.save(order);
+            orderOutboxService.enqueueDeliveryPlanningRequested(order);
         }
     }
 

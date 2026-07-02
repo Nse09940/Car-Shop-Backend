@@ -242,6 +242,7 @@ class ServiceTest {
             service.markStockCarWrittenOff(dto.id());
 
             assertEquals(StockOrderStatus.AWAITING_DELIVERY, service.findStockById(dto.id()).status());
+            verify(outboxService).enqueueDeliveryPlanningRequested(any(main.domain.order.StockCarOrder.class));
         }
 
         @Test
@@ -361,6 +362,7 @@ class ServiceTest {
             service.markOrderReadyForHandover(dto.id(), contracts.events.OrderType.CUSTOM);
 
             assertEquals(CustomOrderStatus.READY_FOR_HANDOVER, service.findCustomById(dto.id()).status());
+            verify(outboxService).enqueueDeliveryPlanningRequested(any(CustomCarOrder.class));
         }
 
         @Test

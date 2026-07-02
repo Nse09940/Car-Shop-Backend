@@ -10,7 +10,7 @@ ext {
     grpcVersion = '1.65.1'
     grpcSpringVersion = '3.1.0.RELEASE'
     protobufVersion = '3.25.5'
-    protobufPluginVersion = '0.9.4'
+    protobufPluginVersion = '0.9.5'
 }
 
 subprojects {
@@ -22,6 +22,14 @@ subprojects {
 
     repositories {
         mavenCentral()
+    }
+
+    configurations.configureEach {
+        resolutionStrategy.eachDependency { details ->
+            if (details.requested.group == 'io.grpc') {
+                details.useVersion rootProject.ext.grpcVersion
+            }
+        }
     }
 
     java {

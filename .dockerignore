@@ -1,0 +1,16 @@
+.git
+.idea
+.gradle
+.gradle-home
+.gradle-local
+.gradle-user-home
+build
+**/build
+**/bin
+.tmp-order-jar
+.tmp-storage-jar
+delivery-service-cpp/build
+delivery-service-cpp/build-*
+order-service/build
+storage-service/build
+shared-contracts/build

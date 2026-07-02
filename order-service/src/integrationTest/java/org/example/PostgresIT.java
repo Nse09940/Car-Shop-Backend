@@ -74,7 +74,6 @@ class PostgresIT {
         registry.add("spring.security.oauth2.resourceserver.jwt.jwk-set-uri", () -> "http://localhost/test-jwks");
         registry.add("spring.kafka.bootstrap-servers", kafka::getBootstrapServers);
         registry.add("app.kafka.consumer-group", () -> "order-service-it");
-        registry.add("app.storage.base-url", () -> "http://localhost:18082");
     }
 
     @Autowired

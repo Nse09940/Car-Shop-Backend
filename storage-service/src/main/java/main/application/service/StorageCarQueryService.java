@@ -21,6 +21,11 @@ public class StorageCarQueryService {
         return carRepository.findAllAvailable();
     }
 
+    public Car findById(UUID id) {
+        return carRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Car not found"));
+    }
+
     public Car findAvailableCar(UUID id) {
         return carRepository.findAvailableById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Available car not found"));

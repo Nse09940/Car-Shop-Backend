@@ -154,6 +154,75 @@ class OutboxTest {
     }
 
     @Test
+    void orderOutboxService_savesStockDeliveryPlanningEnvelope() throws Exception {
+        OutboxEventJpaRepository repository = mock(OutboxEventJpaRepository.class);
+        TraceIdProvider traceIdProvider = mock(TraceIdProvider.class);
+        ObjectMapper objectMapper = new ObjectMapper().findAndRegisterModules();
+        OrderOutboxService service = new OrderOutboxService(repository, objectMapper, traceIdProvider);
+
+        UUID orderId = UUID.randomUUID();
+        UUID carId = UUID.randomUUID();
+        StockCarOrder order = new StockCarOrder(
+                orderId,
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                LocalDateTime.now(),
+                carId,
+                StockOrderStatus.AWAITING_DELIVERY
+        );
+        when(traceIdProvider.currentOrCreate()).thenReturn("trace-delivery");
+
+        service.enqueueDeliveryPlanningRequested(order);
+
+        var captor = org.mockito.ArgumentCaptor.forClass(OutboxEventJpaEntity.class);
+        verify(repository).save(captor.capture());
+        OutboxEventJpaEntity entity = captor.getValue();
+
+        assertEquals(EventType.DELIVERY_PLANNING_REQUESTED.name(), entity.getEventType());
+        assertEquals(EventTopics.DELIVERY_COMMANDS, entity.getTopic());
+        assertEquals(orderId, entity.getAggregateId());
+
+        JsonNode root = objectMapper.readTree(entity.getPayload());
+        assertEquals(EventType.DELIVERY_PLANNING_REQUESTED.name(), root.get("eventType").asText());
+        assertEquals("STOCK", root.get("orderType").asText());
+        assertEquals(carId.toString(), root.get("payload").get("carId").asText());
+    }
+
+    @Test
+    void orderOutboxService_savesCustomDeliveryPlanningEnvelope() throws Exception {
+        OutboxEventJpaRepository repository = mock(OutboxEventJpaRepository.class);
+        TraceIdProvider traceIdProvider = mock(TraceIdProvider.class);
+        ObjectMapper objectMapper = new ObjectMapper().findAndRegisterModules();
+        OrderOutboxService service = new OrderOutboxService(repository, objectMapper, traceIdProvider);
+
+        UUID orderId = UUID.randomUUID();
+        CustomCarOrder order = new CustomCarOrder(
+                orderId,
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                LocalDateTime.now(),
+                UUID.randomUUID(),
+                new CarConfiguration(null, null, null, null),
+                new Money(1_000_000),
+                CustomOrderStatus.AWAITING_DELIVERY
+        );
+        when(traceIdProvider.currentOrCreate()).thenReturn("trace-delivery");
+
+        service.enqueueDeliveryPlanningRequested(order);
+
+        var captor = org.mockito.ArgumentCaptor.forClass(OutboxEventJpaEntity.class);
+        verify(repository).save(captor.capture());
+        OutboxEventJpaEntity entity = captor.getValue();
+
+        assertEquals(EventType.DELIVERY_PLANNING_REQUESTED.name(), entity.getEventType());
+        assertEquals(EventTopics.DELIVERY_COMMANDS, entity.getTopic());
+
+        JsonNode root = objectMapper.readTree(entity.getPayload());
+        assertEquals("CUSTOM", root.get("orderType").asText());
+        assertFalse(root.get("payload").has("carId"));
+    }
+
+    @Test
     void orderOutboxPublisher_marksPublishedOnSuccessfulKafkaAck() {
         OutboxEventJpaRepository repository = mock(OutboxEventJpaRepository.class);
         @SuppressWarnings("unchecked")

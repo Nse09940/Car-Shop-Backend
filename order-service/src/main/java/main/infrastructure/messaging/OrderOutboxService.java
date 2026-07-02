@@ -2,6 +2,7 @@ package main.infrastructure.messaging;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import contracts.events.DeliveryPlanningRequestedPayload;
 import contracts.events.EventEnvelope;
 import contracts.events.EventTopics;
 import contracts.events.EventType;
@@ -107,12 +108,40 @@ public class OrderOutboxService {
         saveEnvelope(envelope, order.id());
     }
 
+    public void enqueueDeliveryPlanningRequested(StockCarOrder order) {
+        EventEnvelope<DeliveryPlanningRequestedPayload> envelope = new EventEnvelope<>(
+                UUID.randomUUID(),
+                EventType.DELIVERY_PLANNING_REQUESTED,
+                Instant.now(),
+                traceIdProvider.currentOrCreate(),
+                order.id(),
+                OrderType.STOCK,
+                new DeliveryPlanningRequestedPayload(order.carId(), null));
+        saveEnvelope(envelope, order.id(), EventTopics.DELIVERY_COMMANDS);
+    }
+
+    public void enqueueDeliveryPlanningRequested(CustomCarOrder order) {
+        EventEnvelope<DeliveryPlanningRequestedPayload> envelope = new EventEnvelope<>(
+                UUID.randomUUID(),
+                EventType.DELIVERY_PLANNING_REQUESTED,
+                Instant.now(),
+                traceIdProvider.currentOrCreate(),
+                order.id(),
+                OrderType.CUSTOM,
+                new DeliveryPlanningRequestedPayload(null, null));
+        saveEnvelope(envelope, order.id(), EventTopics.DELIVERY_COMMANDS);
+    }
+
     private void saveEnvelope(EventEnvelope<?> envelope, UUID aggregateId) {
+        saveEnvelope(envelope, aggregateId, EventTopics.ORDER_EVENTS);
+    }
+
+    private void saveEnvelope(EventEnvelope<?> envelope, UUID aggregateId, String topic) {
         try {
             OutboxEventJpaEntity entity = new OutboxEventJpaEntity();
             entity.setId(envelope.eventId());
             entity.setEventType(envelope.eventType().name());
-            entity.setTopic(EventTopics.ORDER_EVENTS);
+            entity.setTopic(topic);
             entity.setAggregateId(aggregateId);
             entity.setTraceId(envelope.traceId());
             entity.setPayload(objectMapper.writeValueAsString(envelope));

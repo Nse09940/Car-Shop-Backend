@@ -15,6 +15,7 @@ import main.domain.exception.StorageServiceUnavailableException;
 import net.devh.boot.grpc.client.inject.GrpcClient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -29,6 +30,7 @@ public class GrpcStorageCarCatalogClient implements StorageCarCatalogClient {
     private final StorageCarServiceGrpc.StorageCarServiceBlockingStub stub;
     private final long timeoutMs;
 
+    @Autowired
     public GrpcStorageCarCatalogClient(
             @GrpcClient("storage-service") StorageCarServiceGrpc.StorageCarServiceBlockingStub stub,
             @Value("${app.storage.grpc.timeout-ms:1500}") long timeoutMs) {

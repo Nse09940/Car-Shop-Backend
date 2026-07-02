@@ -1,8 +1,10 @@
 package main.infrastructure.grpc;
 
 import contracts.grpc.GetAvailableCarRequest;
+import contracts.grpc.GetCarStateRequest;
 import contracts.grpc.ListAvailableCarsRequest;
 import contracts.grpc.StorageCarServiceGrpc;
+import contracts.grpc.CarStateResponse;
 import io.grpc.ManagedChannel;
 import io.grpc.Status;
 import io.grpc.StatusRuntimeException;
@@ -96,6 +98,9 @@ class StorageCarGrpcFullStackIT {
         var found = stub.getAvailableCar(GetAvailableCarRequest.newBuilder()
                 .setId(availableId.toString())
                 .build());
+        CarStateResponse state = stub.getCarState(GetCarStateRequest.newBuilder()
+                .setId(unavailableId.toString())
+                .build());
         StatusRuntimeException unavailable = assertThrows(StatusRuntimeException.class,
                 () -> stub.getAvailableCar(GetAvailableCarRequest.newBuilder()
                         .setId(unavailableId.toString())
@@ -109,6 +114,8 @@ class StorageCarGrpcFullStackIT {
         assertFalse(listedIds.contains(unavailableId));
         assertFalse(listedIds.contains(removedId));
         assertEquals(availableId.toString(), found.getId());
+        assertEquals(unavailableId.toString(), state.getId());
+        assertFalse(state.getAvailable());
         assertEquals(Status.Code.NOT_FOUND, unavailable.getStatus().getCode());
         assertEquals(Status.Code.NOT_FOUND, removed.getStatus().getCode());
     }

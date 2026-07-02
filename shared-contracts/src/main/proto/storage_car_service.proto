@@ -9,6 +9,7 @@ option java_outer_classname = "StorageCarServiceProto";
 service StorageCarService {
   rpc ListAvailableCars(ListAvailableCarsRequest) returns (ListAvailableCarsResponse);
   rpc GetAvailableCar(GetAvailableCarRequest) returns (AvailableCarResponse);
+  rpc GetCarState(GetCarStateRequest) returns (CarStateResponse);
 }
 
 message ListAvailableCarsRequest {
@@ -29,4 +30,14 @@ message AvailableCarResponse {
 
 message ListAvailableCarsResponse {
   repeated AvailableCarResponse cars = 1;
+}
+
+message GetCarStateRequest {
+  string id = 1;
+}
+
+message CarStateResponse {
+  string id = 1;
+  bool available = 2;
+  bool available_for_test_drive = 3;
 }

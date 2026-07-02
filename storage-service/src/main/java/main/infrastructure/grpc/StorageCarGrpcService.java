@@ -1,6 +1,8 @@
 package main.infrastructure.grpc;
 
 import contracts.grpc.AvailableCarResponse;
+import contracts.grpc.CarStateResponse;
+import contracts.grpc.GetCarStateRequest;
 import contracts.grpc.GetAvailableCarRequest;
 import contracts.grpc.ListAvailableCarsRequest;
 import contracts.grpc.ListAvailableCarsResponse;
@@ -66,6 +68,28 @@ public class StorageCarGrpcService extends StorageCarServiceGrpc.StorageCarServi
         }
     }
 
+    @Override
+    public void getCarState(GetCarStateRequest request,
+                            StreamObserver<CarStateResponse> responseObserver) {
+        long startedAt = System.nanoTime();
+        try {
+            UUID id = UUID.fromString(request.getId());
+            Car car = storageCarQueryService.findById(id);
+            responseObserver.onNext(toStateResponse(car));
+            responseObserver.onCompleted();
+            log.info("gRPC getCarState completed carId={} durationMs={}", id, elapsedMs(startedAt));
+        } catch (IllegalArgumentException ex) {
+            log.warn("gRPC getCarState invalid id={} durationMs={}", request.getId(), elapsedMs(startedAt));
+            responseObserver.onError(Status.INVALID_ARGUMENT.withDescription("Invalid car id").asRuntimeException());
+        } catch (EntityNotFoundException ex) {
+            log.info("gRPC getCarState not found carId={} durationMs={}", request.getId(), elapsedMs(startedAt));
+            responseObserver.onError(Status.NOT_FOUND.withDescription(ex.getMessage()).asRuntimeException());
+        } catch (Exception ex) {
+            log.warn("gRPC getCarState failed carId={} durationMs={}", request.getId(), elapsedMs(startedAt), ex);
+            responseObserver.onError(Status.INTERNAL.withDescription("Cannot load car state").asRuntimeException());
+        }
+    }
+
     private AvailableCarResponse toResponse(Car car) {
         return AvailableCarResponse.newBuilder()
                 .setId(car.id().toString())
@@ -73,6 +97,14 @@ public class StorageCarGrpcService extends StorageCarServiceGrpc.StorageCarServi
                 .setCarModelId(car.carModelId().toString())
                 .setColor(car.color())
                 .setPriceRubles(car.price().rubles())
+                .setAvailableForTestDrive(car.availableForTestDrive())
+                .build();
+    }
+
+    private CarStateResponse toStateResponse(Car car) {
+        return CarStateResponse.newBuilder()
+                .setId(car.id().toString())
+                .setAvailable(car.available())
                 .setAvailableForTestDrive(car.availableForTestDrive())
                 .build();
     }

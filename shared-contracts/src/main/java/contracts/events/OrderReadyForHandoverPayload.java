@@ -1,0 +1,14 @@
+package contracts.events;
+
+import com.fasterxml.jackson.annotation.JsonInclude;
+
+import java.time.Instant;
+import java.util.UUID;
+
+@JsonInclude(JsonInclude.Include.NON_NULL)
+public record OrderReadyForHandoverPayload(
+        UUID deliveryTaskId,
+        UUID storeId,
+        String storeCode,
+        Instant plannedHandoverAt) {
+}

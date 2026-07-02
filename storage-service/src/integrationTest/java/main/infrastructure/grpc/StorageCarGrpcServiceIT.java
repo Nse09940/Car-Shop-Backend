@@ -1,8 +1,10 @@
 package main.infrastructure.grpc;
 
 import contracts.grpc.GetAvailableCarRequest;
+import contracts.grpc.GetCarStateRequest;
 import contracts.grpc.ListAvailableCarsRequest;
 import contracts.grpc.StorageCarServiceGrpc;
+import contracts.grpc.CarStateResponse;
 import io.grpc.Status;
 import io.grpc.StatusRuntimeException;
 import io.grpc.inprocess.InProcessChannelBuilder;
@@ -25,6 +27,8 @@ import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class StorageCarGrpcServiceIT {
     private io.grpc.Server server;
@@ -86,6 +90,27 @@ class StorageCarGrpcServiceIT {
         assertEquals(availableId.toString(), found.getId());
         assertEquals(Status.Code.NOT_FOUND, missing.getStatus().getCode());
         assertEquals(Status.Code.NOT_FOUND, unavailable.getStatus().getCode());
+    }
+
+    @Test
+    void getCarState_returnsCarOrNotFound() {
+        UUID availableId = UUID.randomUUID();
+        UUID unavailableId = UUID.randomUUID();
+        carRepository.save(new Car(availableId, "VIN-1", UUID.randomUUID(), "Black", new Money(1_000_000), true, true));
+        carRepository.save(new Car(unavailableId, "VIN-2", UUID.randomUUID(), "White", new Money(2_000_000), false, false));
+
+        CarStateResponse found = stub.getCarState(GetCarStateRequest.newBuilder().setId(availableId.toString()).build());
+        CarStateResponse unavailable = stub.getCarState(GetCarStateRequest.newBuilder().setId(unavailableId.toString()).build());
+        StatusRuntimeException missing = assertThrows(StatusRuntimeException.class,
+                () -> stub.getCarState(GetCarStateRequest.newBuilder().setId(UUID.randomUUID().toString()).build()));
+
+        assertEquals(availableId.toString(), found.getId());
+        assertTrue(found.getAvailable());
+        assertTrue(found.getAvailableForTestDrive());
+        assertEquals(unavailableId.toString(), unavailable.getId());
+        assertFalse(unavailable.getAvailable());
+        assertFalse(unavailable.getAvailableForTestDrive());
+        assertEquals(Status.Code.NOT_FOUND, missing.getStatus().getCode());
     }
 
     private static class TestCarRepository implements CarRepository {

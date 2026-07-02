@@ -33,6 +33,23 @@ services:
       timeout: 3s
       retries: 10
 
+  postgres-delivery:
+    image: postgres:16-alpine
+    container_name: auto-shop-postgres-delivery
+    environment:
+      POSTGRES_DB: delivery_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5435:5432"
+    volumes:
+      - postgres_delivery_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U postgres -d delivery_db" ]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
   kafka:
     image: apache/kafka:3.7.2
     container_name: auto-shop-kafka
@@ -102,6 +119,28 @@ services:
       keycloak:
         condition: service_healthy
 
+  delivery-service-cpp:
+    container_name: auto-shop-delivery-service-cpp
+    build:
+      context: .
+      dockerfile: delivery-service-cpp/Dockerfile
+    environment:
+      APP_DB_HOST: postgres-delivery
+      APP_DB_PORT: 5432
+      APP_DB_NAME: delivery_db
+      APP_DB_USER: postgres
+      APP_DB_PASSWORD: postgres
+      APP_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      APP_CONSUMER_GROUP: delivery-service-cpp
+      APP_WORKER_THREADS: 4
+      APP_QUEUE_CAPACITY: 256
+      APP_OUTBOX_INTERVAL_MS: 1000
+    depends_on:
+      postgres-delivery:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+
   order-service:
     container_name: auto-shop-order-service
     build:
@@ -134,3 +173,4 @@ services:
 volumes:
   postgres_order_data:
   postgres_storage_data:
+  postgres_delivery_data:
